@@ -847,6 +847,7 @@
 
     // Sheet overlay close
     $('#sheet-overlay').addEventListener('click', closeSheet);
+    $('#btn-close-sheet').addEventListener('click', closeSheet);
 
     // Type toggle
     $$('.type-btn').forEach(btn => {

@@ -189,7 +189,10 @@
   <div id="sheet" class="bottom-sheet">
     <div class="sheet-handle"></div>
     <div class="sheet-content">
-      <div class="sheet-title" id="sheet-title">记录外卖</div>
+      <div class="sheet-header" style="display:flex; justify-content:center; align-items:center; position:relative; margin-bottom:var(--space-lg);">
+        <div class="sheet-title" id="sheet-title" style="margin:0;">记录外卖</div>
+        <button type="button" id="btn-close-sheet" style="position:absolute; right:0; background:var(--bg-glass); border:none; width:30px; height:30px; border-radius:50%; color:var(--text-secondary); font-size:1.1rem; display:flex; align-items:center; justify-content:center; cursor:pointer;">✕</button>
+      </div>
 
       <!-- Type Toggle -->
       <div class="form-group">
