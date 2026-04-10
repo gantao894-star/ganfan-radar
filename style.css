@@ -755,11 +755,11 @@ textarea.form-input {
 }
 
 .fs-header {
-  height: 60px;
+  height: calc(64px + env(safe-area-inset-top, 12px));
+  padding: max(env(safe-area-inset-top, 12px), 12px) var(--space-md) 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 var(--space-md);
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -768,11 +768,16 @@ textarea.form-input {
 .fs-header .btn-fs {
   background: none;
   border: none;
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 600;
   cursor: pointer;
-  padding: var(--space-sm) var(--space-md);
+  padding: 12px 8px; /* give it a larger tap target */
   font-family: inherit;
+  transition: opacity var(--transition-fast);
+}
+
+.fs-header .btn-fs:active {
+  opacity: 0.6;
 }
 
 .fs-header .text-btn {
