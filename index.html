@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="干饭雷达 - 干饭避雷神器，记录难吃的外卖，推荐好吃的店铺">
+  <meta name="description" content="干饭雷达 - 你的外卖记忆助手，记录每一顿，下次不纠结">
   <meta name="theme-color" content="#0a0a0f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,11 +22,11 @@
     <div id="page-home" class="page active">
       <div class="page-header">
         <h1>🍚 干饭雷达</h1>
-        <p class="subtitle">下单前扫一扫，干饭不踩雷</p>
+        <p class="subtitle">记录每一顿，下次不纠结</p>
       </div>
 
       <div class="search-container">
-        <input type="text" id="search-input" class="search-bar" placeholder="搜索店名，看看有没有踩过雷...">
+        <input type="text" id="search-input" class="search-bar" placeholder="搜索店名，看看之前评价过没...">
         <span class="search-icon">🔍</span>
       </div>
 
@@ -49,7 +49,7 @@
         <div id="home-empty" class="empty-state" style="display:none;">
           <div class="empty-icon">📋</div>
           <div class="empty-text">还没有记录</div>
-          <div class="empty-hint">点击右下角 + 开始记录你的外卖体验</div>
+          <div class="empty-hint">点击右下角 + 开始记录你的干饭日记</div>
         </div>
       </div>
     </div>
@@ -57,8 +57,8 @@
     <!-- ==================== BLACKLIST PAGE ==================== -->
     <div id="page-blacklist" class="page">
       <div class="page-header">
-        <h1>🚫 避雷名单</h1>
-        <p class="subtitle">这些店，别再点了</p>
+        <h1>📝 私人笔记</h1>
+        <p class="subtitle">那些不想再点的店（仅自己可见）</p>
       </div>
 
       <div class="records-header">
@@ -72,16 +72,16 @@
       <div id="blacklist-records"></div>
       <div id="blacklist-empty" class="empty-state" style="display:none;">
         <div class="empty-icon">🎉</div>
-        <div class="empty-text">没有避雷记录</div>
-        <div class="empty-hint">恭喜！看来你运气不错</div>
+        <div class="empty-text">还没有标记</div>
+        <div class="empty-hint">目前没有不想再点的店铺</div>
       </div>
     </div>
 
     <!-- ==================== RECOMMEND PAGE ==================== -->
     <div id="page-recommend" class="page">
       <div class="page-header">
-        <h1>⭐ 推荐好店</h1>
-        <p class="subtitle">这些店，值得复购</p>
+        <h1>⭐ 宝藏好店</h1>
+        <p class="subtitle">值得回购的美味，记得分享给朋友</p>
       </div>
 
       <div class="records-header">
@@ -96,15 +96,15 @@
       <div id="recommend-empty" class="empty-state" style="display:none;">
         <div class="empty-icon">🍜</div>
         <div class="empty-text">还没有推荐</div>
-        <div class="empty-hint">吃到好吃的外卖就来记录吧</div>
+        <div class="empty-hint">吃到好吃的就来种草吧！</div>
       </div>
     </div>
 
     <!-- ==================== STATS PAGE ==================== -->
     <div id="page-stats" class="page">
       <div class="page-header">
-        <h1>📊 外卖档案</h1>
-        <p class="subtitle">你的外卖大数据</p>
+        <h1>📊 干饭档案</h1>
+        <p class="subtitle">你的美食大数据</p>
       </div>
 
       <div class="stats-grid">
@@ -114,31 +114,31 @@
           <div class="stat-label">总记录数</div>
         </div>
         <div class="stat-card danger-stat">
-          <div class="stat-icon">🚫</div>
+          <div class="stat-icon">📝</div>
           <div id="stat-blacklist" class="stat-value">0</div>
-          <div class="stat-label">避雷记录</div>
+          <div class="stat-label">踩坑笔记</div>
         </div>
         <div class="stat-card success-stat">
           <div class="stat-icon">⭐</div>
           <div id="stat-recommend" class="stat-value">0</div>
-          <div class="stat-label">推荐记录</div>
+          <div class="stat-label">宝藏好店</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">📈</div>
           <div id="stat-ratio" class="stat-value">-</div>
-          <div class="stat-label">踩雷率</div>
+          <div class="stat-label">踩坑率</div>
         </div>
       </div>
 
       <div id="stat-danger-bar" class="fun-stat">
-        <div class="fun-title">避雷 vs 推荐比例</div>
+        <div class="fun-title">踩坑 vs 推荐比例</div>
         <div class="progress-bar">
           <div id="ratio-bar" class="progress-fill danger-fill" style="width: 0%"></div>
         </div>
       </div>
 
       <div id="stat-most-platform" class="fun-stat">
-        <div class="fun-title">踩雷最多的平台</div>
+        <div class="fun-title">踩坑最多的平台</div>
         <div id="most-platform-value" class="fun-value">暂无数据</div>
       </div>
 
@@ -171,12 +171,12 @@
       <span>首页</span>
     </button>
     <button class="nav-item" data-page="blacklist" id="nav-blacklist">
-      <span class="nav-icon">🚫</span>
-      <span>避雷</span>
+      <span class="nav-icon">📝</span>
+      <span>笔记</span>
     </button>
     <button class="nav-item" data-page="recommend" id="nav-recommend">
       <span class="nav-icon">⭐</span>
-      <span>推荐</span>
+      <span>好店</span>
     </button>
     <button class="nav-item" data-page="stats" id="nav-stats">
       <span class="nav-icon">📊</span>
@@ -190,15 +190,15 @@
     <div class="sheet-handle"></div>
     <div class="sheet-content">
       <div class="sheet-header" style="display:flex; justify-content:center; align-items:center; position:relative; margin-bottom:var(--space-lg);">
-        <div class="sheet-title" id="sheet-title" style="margin:0;">记录外卖</div>
+        <div class="sheet-title" id="sheet-title" style="margin:0;">记录这一顿</div>
         <button type="button" id="btn-close-sheet" style="position:absolute; right:0; background:var(--bg-glass); border:none; width:30px; height:30px; border-radius:50%; color:var(--text-secondary); font-size:1.1rem; display:flex; align-items:center; justify-content:center; cursor:pointer;">✕</button>
       </div>
 
       <!-- Type Toggle -->
       <div class="form-group">
         <div class="type-toggle">
-          <button class="type-btn blacklist-type active" data-type="blacklist" id="type-blacklist">🚫 避雷</button>
-          <button class="type-btn recommend-type" data-type="recommend" id="type-recommend">⭐ 推荐</button>
+          <button class="type-btn recommend-type active" data-type="recommend" id="type-recommend">⭐ 推荐好店</button>
+          <button class="type-btn blacklist-type" data-type="blacklist" id="type-blacklist">📝 踩坑笔记</button>
         </div>
       </div>
 
@@ -265,12 +265,12 @@
 
       <!-- Note -->
       <div class="form-group">
-        <label class="form-label">备注吐槽</label>
-        <textarea id="input-note" class="form-input" placeholder="写下你的体验（选填）" rows="2"></textarea>
+        <label class="form-label">体验感受</label>
+        <textarea id="input-note" class="form-input" placeholder="写下你的真实感受（选填）" rows="2"></textarea>
       </div>
 
       <!-- Submit -->
-      <button id="btn-save" class="btn-submit blacklist-submit">🚫 加入避雷名单</button>
+      <button id="btn-save" class="btn-submit recommend-submit">⭐ 推荐好店</button>
     </div>
   </div>
 

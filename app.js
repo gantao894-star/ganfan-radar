@@ -371,7 +371,7 @@
 
   // State
   let currentPage = 'home';
-  let currentType = 'blacklist';
+  let currentType = 'recommend';
   let currentRating = 0;
   let currentPlatform = 'meituan';
   let currentImageData = null;
@@ -419,7 +419,7 @@
   }
 
   function resetForm() {
-    currentType = 'blacklist';
+    currentType = 'recommend';
     currentRating = 0;
     currentPlatform = 'meituan';
     currentImageData = null;
@@ -430,7 +430,7 @@
 
     // Reset type toggle
     $$('.type-btn').forEach(b => b.classList.remove('active'));
-    $('#type-blacklist').classList.add('active');
+    $('#type-recommend').classList.add('active');
 
     // Reset rating
     $$('#rating-stars .star').forEach(s => s.classList.remove('filled'));
@@ -455,10 +455,10 @@
     const btn = $('#btn-save');
     if (currentType === 'blacklist') {
       btn.className = 'btn-submit blacklist-submit';
-      btn.textContent = '🚫 加入避雷名单';
+      btn.textContent = '📝 记为踩坑笔记';
     } else {
       btn.className = 'btn-submit recommend-submit';
-      btn.textContent = '⭐ 加入推荐名单';
+      btn.textContent = '⭐ 推荐好店';
     }
   }
 
@@ -501,7 +501,7 @@
     badgeContainer.innerHTML = '';
     const typeBadge = document.createElement('span');
     typeBadge.className = `badge ${record.type === 'blacklist' ? 'danger' : 'success'}`;
-    typeBadge.textContent = record.type === 'blacklist' ? '🚫 避雷' : '⭐ 推荐';
+    typeBadge.textContent = record.type === 'blacklist' ? '📝 踩坑' : '⭐ 推荐';
     badgeContainer.appendChild(typeBadge);
 
     const platBadge = document.createElement('span');
@@ -580,7 +580,7 @@
         <div class="card-info">
           <div class="card-shop-name">
             ${record.shopName}
-            <span class="badge ${record.type === 'blacklist' ? 'danger' : 'success'}">${record.type === 'blacklist' ? '避雷' : '推荐'}</span>
+            <span class="badge ${record.type === 'blacklist' ? 'danger' : 'success'}">${record.type === 'blacklist' ? '踩坑' : '推荐'}</span>
           </div>
           ${record.dishName ? `<div class="card-dish-name">${record.dishName}</div>` : ''}
           ${record.note ? `<div class="card-note">${record.note}</div>` : ''}
@@ -625,7 +625,7 @@
     const count = $('#blacklist-count');
 
     list.innerHTML = '';
-    count.textContent = `共 ${records.length} 条避雷`;
+    count.textContent = `共 ${records.length} 条笔记`;
     if (records.length === 0) {
       empty.style.display = 'block';
     } else {
@@ -715,16 +715,16 @@
     if (blacklistResults.length > 0) {
       alertEl.className = 'search-alert danger-alert active';
       alertEl.innerHTML = `
-        <div class="alert-icon">⚠️</div>
-        <div class="alert-title">注意！发现 ${blacklistResults.length} 条避雷记录</div>
-        <div class="alert-desc">你之前踩过这个雷，三思再点！</div>
+        <div class="alert-icon">💡</div>
+        <div class="alert-title">你之前标记过 ${blacklistResults.length} 条踩坑笔记</div>
+        <div class="alert-desc">上次体验不太好，要不要换一家试试？</div>
       `;
     } else if (recommendResults.length > 0) {
       alertEl.className = 'search-alert success-alert active';
       alertEl.innerHTML = `
         <div class="alert-icon">👍</div>
         <div class="alert-title">找到 ${recommendResults.length} 条推荐记录</div>
-        <div class="alert-desc">之前吃过不错，可以放心点！</div>
+        <div class="alert-desc">你之前觉得不错，可以放心点！</div>
       `;
     } else {
       alertEl.className = 'search-alert active';
@@ -778,7 +778,7 @@
 
     addRecord(record);
     closeSheet();
-    showToast(currentType === 'blacklist' ? '⛔ 已加入避雷名单！' : '⭐ 已加入推荐名单！');
+    showToast(currentType === 'blacklist' ? '📝 已记录踩坑笔记' : '⭐ 已加入宝藏好店！');
 
     // Refresh current page
     switchPage(currentPage);

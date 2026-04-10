@@ -1,7 +1,7 @@
 {
   "name": "干饭雷达",
   "short_name": "干饭雷达",
-  "description": "干饭避雷神器，记录难吃的外卖，推荐好吃的店铺",
+  "description": "你的外卖记忆助手，记录每一顿，推荐好店，下次不纠结",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0a0a0f",
