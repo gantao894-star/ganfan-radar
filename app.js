@@ -2,7 +2,7 @@
    外卖避雷助手 - Core Application Logic
    ======================================== */
 
-(function() {
+(function () {
   'use strict';
 
   // ============ DATA LAYER ============
@@ -110,6 +110,10 @@
     history: [],  // array of canvas state snapshots
     baseSnapshot: null,
     currentPath: [],
+    cropEndX: 0,
+    cropEndY: 0,
+    targetInput: null,
+    onCropDone: null,
 
     init(canvasEl) {
       this.canvas = canvasEl;
@@ -181,6 +185,7 @@
 
     onStart(e) {
       if (!this.enabled) return;
+      if (this.tool === 'scroll') return;
       e.preventDefault();
       if (this.tool === 'undo') { this.undo(); return; }
       if (this.tool === 'clear') { this.clearAnnotations(); return; }
@@ -188,7 +193,9 @@
       const pos = this.getPos(e);
       this.startX = pos.x;
       this.startY = pos.y;
-      this.saveState();
+      if (this.tool !== 'crop') {
+        this.saveState();
+      }
       if (this.tool === 'pen') {
         this.currentPath = [pos];
         this.ctx.beginPath();
@@ -202,9 +209,43 @@
 
     onMove(e) {
       if (!this.enabled) return;
+      if (this.tool === 'scroll') return;
       e.preventDefault();
       if (!this.drawing) return;
       const pos = this.getPos(e);
+
+      if (this.tool === 'crop') {
+        // Redraw base image + previous annotations
+        const lastState = this.history[this.history.length - 1] || this.baseSnapshot;
+        if (lastState) this.ctx.putImageData(lastState, 0, 0);
+        // Draw crop rectangle overlay
+        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        
+        const x = Math.min(this.startX, pos.x);
+        const y = Math.min(this.startY, pos.y);
+        const w = Math.abs(pos.x - this.startX);
+        const h = Math.abs(pos.y - this.startY);
+        
+        // Clear inner box
+        this.ctx.save();
+        this.ctx.beginPath();
+        this.ctx.rect(x, y, w, h);
+        this.ctx.clip();
+        if (lastState) this.ctx.putImageData(lastState, 0, 0); // Restore just inside
+        this.ctx.restore();
+        
+        // Draw dashed border
+        this.ctx.strokeStyle = '#00a8ff';
+        this.ctx.lineWidth = 2;
+        this.ctx.setLineDash([5, 5]);
+        this.ctx.strokeRect(x, y, w, h);
+        this.ctx.setLineDash([]);
+        
+        this.cropEndX = pos.x;
+        this.cropEndY = pos.y;
+        return;
+      }
 
       if (this.tool === 'pen') {
         this.currentPath.push(pos);
@@ -220,9 +261,26 @@
 
     onEnd(e) {
       if (!this.enabled) return;
+      if (this.tool === 'scroll') return;
       e.preventDefault();
       if (!this.drawing) return;
       this.drawing = false;
+      
+      if (this.tool === 'crop') {
+        // We have a selection box.
+        const lastState = this.history[this.history.length - 1] || this.baseSnapshot;
+        if (lastState) this.ctx.putImageData(lastState, 0, 0); // Restore image without rect overlay
+        
+        const x = Math.min(this.startX, this.cropEndX);
+        const y = Math.min(this.startY, this.cropEndY);
+        const w = Math.abs(this.cropEndX - this.startX);
+        const h = Math.abs(this.cropEndY - this.startY);
+        
+        if (w > 10 && h > 10 && this.onCropDone) {
+           this.onCropDone({ x, y, w, h });
+        }
+        return;
+      }
       if (this.tool === 'pen') {
         this.ctx.closePath();
       }
@@ -382,15 +440,12 @@
     $('#plat-meituan').classList.add('active');
 
     // Reset image
-    $('#image-editor').classList.remove('active');
+    $('#image-preview-container').style.display = 'none';
     $('#upload-area').style.display = '';
 
     // Reset annotation mode
     Annotator.setEnabled(false);
-    $('#btn-annotate-toggle').classList.remove('active');
-    $('#btn-annotate-toggle').textContent = '✏️ 标记图片';
-    $('#editor-toolbar').style.display = 'none';
-    $('#ocr-status').style.display = 'none';
+    $$('.ocr-trigger-btn').forEach(b => b.style.display = 'none');
 
     // Reset submit button
     updateSubmitButton();
@@ -506,7 +561,7 @@
     if (diffMin < 60) return `${diffMin}分钟前`;
     if (diffHr < 24) return `${diffHr}小时前`;
     if (diffDay < 7) return `${diffDay}天前`;
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
   function createRecordCard(record, highlight = false) {
@@ -519,9 +574,9 @@
     card.innerHTML = `
       <div class="card-header">
         ${record.photo
-          ? `<img class="card-thumbnail" src="${record.photo}" alt="${record.shopName}" loading="lazy">`
-          : `<div class="no-image-placeholder">${record.type === 'blacklist' ? '🚫' : '⭐'}</div>`
-        }
+        ? `<img class="card-thumbnail" src="${record.photo}" alt="${record.shopName}" loading="lazy">`
+        : `<div class="no-image-placeholder">${record.type === 'blacklist' ? '🚫' : '⭐'}</div>`
+      }
         <div class="card-info">
           <div class="card-shop-name">
             ${record.shopName}
@@ -708,11 +763,7 @@
     // Get annotated image if available
     let photo = null;
     if (currentImageData) {
-      if ($('#image-editor').classList.contains('active')) {
-        photo = Annotator.getAnnotatedImage(0.6);
-      } else {
-        photo = currentImageData;
-      }
+      photo = currentImageData;
     }
 
     const record = {
@@ -744,7 +795,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `外卖避雷_${new Date().toISOString().slice(0,10)}.json`;
+    a.download = `外卖避雷_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('📤 数据已导出');
@@ -778,7 +829,7 @@
   // ============ EVENT BINDINGS ============
   function init() {
     // Init annotator
-    Annotator.init($('#editor-canvas'));
+    Annotator.init($('#fs-canvas'));
 
     // Navigation
     $$('.nav-item').forEach(item => {
@@ -862,132 +913,107 @@
       const compressed = await compressImage(file, 800, 0.7);
       currentImageData = compressed;
       uploadArea.style.display = 'none';
-      $('#image-editor').classList.add('active');
-      // Default to preview mode (no annotation)
-      Annotator.setEnabled(false);
-      $('#btn-annotate-toggle').classList.remove('active');
-      $('#btn-annotate-toggle').textContent = '✏️ 标记图片';
-      $('#editor-toolbar').style.display = 'none';
+      $('#image-preview-container').style.display = 'block';
+      $('#form-preview-img').src = compressed;
+      
+      $$('.ocr-trigger-btn').forEach(b => b.style.display = 'inline-block');
+      
       await Annotator.loadImage(compressed);
-      // Start OCR in background
-      performOCR(compressed);
     }
 
-    // --- OCR ---
-    async function performOCR(imageDataUrl) {
-      const ocrStatus = $('#ocr-status');
-      const ocrText = $('#ocr-text');
-      const spinner = ocrStatus.querySelector('.ocr-spinner');
-
-      ocrStatus.className = 'ocr-status';
-      ocrStatus.style.display = 'flex';
-      ocrText.textContent = '正在识别文字...';
-      if (spinner) spinner.style.display = 'block';
-
+    // --- CROP OCR ---
+    Annotator.onCropDone = async (rect) => {
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = rect.w;
+      tempCanvas.height = rect.h;
+      const ctx = tempCanvas.getContext('2d');
+      ctx.drawImage(Annotator.canvas, rect.x, rect.y, rect.w, rect.h, 0, 0, rect.w, rect.h);
+      const croppedDataUrl = tempCanvas.toDataURL('image/jpeg', 0.9);
+      
+      showToast('正在识别选中区域...', 'success');
+      
       try {
-        if (typeof Tesseract === 'undefined') {
-          throw new Error('OCR library not loaded');
-        }
+        if (typeof Tesseract === 'undefined') throw new Error('OCR uninitialized');
         const worker = await Tesseract.createWorker('chi_sim');
-        const { data: { text } } = await worker.recognize(imageDataUrl);
+        const { data: { text } } = await worker.recognize(croppedDataUrl);
         await worker.terminate();
-
-        // Extract shop name from OCR text
-        const shopName = extractShopName(text);
-        const shopInput = $('#input-shop');
-
-        if (shopName && !shopInput.value) {
-          shopInput.value = shopName;
-          ocrStatus.className = 'ocr-status success';
-          ocrText.textContent = '✅ 已识别店名: ' + shopName;
-          if (spinner) spinner.style.display = 'none';
-        } else if (!shopName) {
-          ocrStatus.className = 'ocr-status error';
-          ocrText.textContent = '⚠️ 未能识别店名，请手动输入';
-          if (spinner) spinner.style.display = 'none';
+        
+        const result = text.replace(/[\r\n\s]+/g, '');
+        if (result) {
+          if (Annotator.targetInput) {
+            $(Annotator.targetInput).value = result;
+          }
+          showToast('识别成功: ' + result);
         } else {
-          ocrStatus.className = 'ocr-status success';
-          ocrText.textContent = '✅ 识别完成';
-          if (spinner) spinner.style.display = 'none';
+          showToast('未能识别文字', 'danger');
         }
-      } catch (err) {
-        console.error('OCR error:', err);
-        ocrStatus.className = 'ocr-status error';
-        ocrText.textContent = '❌ 识别失败，请手动输入';
-        if (spinner) spinner.style.display = 'none';
+      } catch (e) {
+        showToast('OCR识别失败', 'danger');
       }
-
-      setTimeout(() => {
-        ocrStatus.style.display = 'none';
-      }, 5000);
-    }
-
-    function extractShopName(ocrText) {
-      const lines = ocrText.split('\n')
-        .map(l => l.trim())
-        .filter(l => l.length >= 2 && l.length <= 20);
-
-      // Skip common UI text from Meituan/Eleme
-      const skipPatterns = [
-        '美团', '饿了么', '订单', '配送', '满减', '已完成',
-        '待评价', '¥', '下单', '再来一单', '商家', '骑手',
-        '预计', '送达', '实付', '优惠', '红包', '备注',
-        '联系', '电话', '地址', '首页', '订单详情', '评价',
-        '收货', '支付', '购物车', '分钟', '公里'
-      ];
-
-      for (const line of lines) {
-        // Skip lines that are likely UI text
-        const isUI = skipPatterns.some(p => line.includes(p));
-        if (isUI) continue;
-        // Skip lines that are mostly numbers/symbols
-        const chineseChars = (line.match(/[\u4e00-\u9fff]/g) || []).length;
-        if (chineseChars >= 2) {
-          return line;
-        }
-      }
-      return '';
-    }
+      
+      $('#fs-annotator').classList.remove('active');
+      document.body.style.overflow = '';
+      Annotator.setEnabled(false);
+    };
 
     // Annotation toggle
-    $('#btn-annotate-toggle').addEventListener('click', () => {
-      const btn = $('#btn-annotate-toggle');
-      const isActive = btn.classList.toggle('active');
-      Annotator.setEnabled(isActive);
-      if (isActive) {
-        btn.textContent = '👁️ 退出标记';
-        $('#editor-toolbar').style.display = 'flex';
-      } else {
-        btn.textContent = '✏️ 标记图片';
-        $('#editor-toolbar').style.display = 'none';
-      }
+    $('#btn-annotate-fullscreen').addEventListener('click', () => {
+      $('#fs-annotator').classList.add('active');
+      document.body.style.overflow = 'hidden';
+      $('#fs-title').textContent = '图片标注';
+      $('#fs-toolbar').style.display = 'flex';
+      Annotator.setEnabled(true);
+      Annotator.tool = 'scroll';
+      $$('.fs-toolbar .tool-btn').forEach(b => b.classList.remove('active'));
+      $('.fs-toolbar .tool-btn[data-tool="scroll"]').classList.add('active');
+    });
+    
+    $$('.ocr-trigger-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $('#fs-annotator').classList.add('active');
+        document.body.style.overflow = 'hidden';
+        $('#fs-title').textContent = '拖拉框选对应的文字';
+        $('#fs-toolbar').style.display = 'none';
+        Annotator.setEnabled(true);
+        Annotator.tool = 'crop';
+        Annotator.targetInput = '#' + btn.dataset.target;
+      });
+    });
+
+    $('#btn-fs-cancel').addEventListener('click', () => {
+      $('#fs-annotator').classList.remove('active');
+      document.body.style.overflow = '';
+      Annotator.clearAnnotations();
+      Annotator.setEnabled(false);
+    });
+
+    $('#btn-fs-done').addEventListener('click', () => {
+      $('#fs-annotator').classList.remove('active');
+      document.body.style.overflow = '';
+      const annotated = Annotator.getAnnotatedImage(0.6);
+      currentImageData = annotated;
+      $('#form-preview-img').src = annotated;
+      Annotator.setEnabled(false);
     });
 
     // Reupload
     $('#btn-reupload').addEventListener('click', () => {
       currentImageData = null;
-      Annotator.setEnabled(false);
-      $('#btn-annotate-toggle').classList.remove('active');
-      $('#btn-annotate-toggle').textContent = '✏️ 标记图片';
-      $('#editor-toolbar').style.display = 'none';
-      $('#image-editor').classList.remove('active');
+      $('#image-preview-container').style.display = 'none';
       uploadArea.style.display = '';
       imageInput.value = '';
+      $$('.ocr-trigger-btn').forEach(b => b.style.display = 'none');
     });
 
     // Annotation toolbar
-    $$('.tool-btn').forEach(btn => {
+    $$('.fs-toolbar .tool-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const tool = btn.dataset.tool;
         if (tool === 'undo') {
           Annotator.undo();
           return;
         }
-        if (tool === 'clear') {
-          Annotator.clearAnnotations();
-          return;
-        }
-        $$('.tool-btn').forEach(b => b.classList.remove('active'));
+        $$('.fs-toolbar .tool-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         Annotator.tool = tool;
       });
