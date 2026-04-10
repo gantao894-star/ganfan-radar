@@ -755,14 +755,21 @@ textarea.form-input {
 }
 
 .fs-header {
-  height: calc(64px + env(safe-area-inset-top, 12px));
-  padding: max(env(safe-area-inset-top, 12px), 12px) var(--space-md) 0;
+  height: 84px;
+  padding: 24px var(--space-md) 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
+}
+
+@supports (padding-top: env(safe-area-inset-top)) {
+  .fs-header {
+    padding-top: calc(24px + env(safe-area-inset-top));
+    height: calc(84px + env(safe-area-inset-top));
+  }
 }
 
 .fs-header .btn-fs {
