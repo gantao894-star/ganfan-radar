@@ -101,6 +101,7 @@
     ctx: null,
     baseImage: null,
     drawing: false,
+    enabled: false,
     tool: 'pen',
     color: '#ff4757',
     lineWidth: 4,
@@ -179,6 +180,7 @@
     },
 
     onStart(e) {
+      if (!this.enabled) return;
       e.preventDefault();
       if (this.tool === 'undo') { this.undo(); return; }
       if (this.tool === 'clear') { this.clearAnnotations(); return; }
@@ -199,6 +201,7 @@
     },
 
     onMove(e) {
+      if (!this.enabled) return;
       e.preventDefault();
       if (!this.drawing) return;
       const pos = this.getPos(e);
@@ -216,11 +219,22 @@
     },
 
     onEnd(e) {
+      if (!this.enabled) return;
       e.preventDefault();
       if (!this.drawing) return;
       this.drawing = false;
       if (this.tool === 'pen') {
         this.ctx.closePath();
+      }
+    },
+
+    setEnabled(val) {
+      this.enabled = val;
+      const wrapper = this.canvas.parentElement;
+      if (val) {
+        wrapper.classList.add('annotating');
+      } else {
+        wrapper.classList.remove('annotating');
       }
     },
 
@@ -370,6 +384,13 @@
     // Reset image
     $('#image-editor').classList.remove('active');
     $('#upload-area').style.display = '';
+
+    // Reset annotation mode
+    Annotator.setEnabled(false);
+    $('#btn-annotate-toggle').classList.remove('active');
+    $('#btn-annotate-toggle').textContent = '✏️ 标记图片';
+    $('#editor-toolbar').style.display = 'none';
+    $('#ocr-status').style.display = 'none';
 
     // Reset submit button
     updateSubmitButton();
@@ -842,8 +863,117 @@
       currentImageData = compressed;
       uploadArea.style.display = 'none';
       $('#image-editor').classList.add('active');
+      // Default to preview mode (no annotation)
+      Annotator.setEnabled(false);
+      $('#btn-annotate-toggle').classList.remove('active');
+      $('#btn-annotate-toggle').textContent = '✏️ 标记图片';
+      $('#editor-toolbar').style.display = 'none';
       await Annotator.loadImage(compressed);
+      // Start OCR in background
+      performOCR(compressed);
     }
+
+    // --- OCR ---
+    async function performOCR(imageDataUrl) {
+      const ocrStatus = $('#ocr-status');
+      const ocrText = $('#ocr-text');
+      const spinner = ocrStatus.querySelector('.ocr-spinner');
+
+      ocrStatus.className = 'ocr-status';
+      ocrStatus.style.display = 'flex';
+      ocrText.textContent = '正在识别文字...';
+      if (spinner) spinner.style.display = 'block';
+
+      try {
+        if (typeof Tesseract === 'undefined') {
+          throw new Error('OCR library not loaded');
+        }
+        const worker = await Tesseract.createWorker('chi_sim');
+        const { data: { text } } = await worker.recognize(imageDataUrl);
+        await worker.terminate();
+
+        // Extract shop name from OCR text
+        const shopName = extractShopName(text);
+        const shopInput = $('#input-shop');
+
+        if (shopName && !shopInput.value) {
+          shopInput.value = shopName;
+          ocrStatus.className = 'ocr-status success';
+          ocrText.textContent = '✅ 已识别店名: ' + shopName;
+          if (spinner) spinner.style.display = 'none';
+        } else if (!shopName) {
+          ocrStatus.className = 'ocr-status error';
+          ocrText.textContent = '⚠️ 未能识别店名，请手动输入';
+          if (spinner) spinner.style.display = 'none';
+        } else {
+          ocrStatus.className = 'ocr-status success';
+          ocrText.textContent = '✅ 识别完成';
+          if (spinner) spinner.style.display = 'none';
+        }
+      } catch (err) {
+        console.error('OCR error:', err);
+        ocrStatus.className = 'ocr-status error';
+        ocrText.textContent = '❌ 识别失败，请手动输入';
+        if (spinner) spinner.style.display = 'none';
+      }
+
+      setTimeout(() => {
+        ocrStatus.style.display = 'none';
+      }, 5000);
+    }
+
+    function extractShopName(ocrText) {
+      const lines = ocrText.split('\n')
+        .map(l => l.trim())
+        .filter(l => l.length >= 2 && l.length <= 20);
+
+      // Skip common UI text from Meituan/Eleme
+      const skipPatterns = [
+        '美团', '饿了么', '订单', '配送', '满减', '已完成',
+        '待评价', '¥', '下单', '再来一单', '商家', '骑手',
+        '预计', '送达', '实付', '优惠', '红包', '备注',
+        '联系', '电话', '地址', '首页', '订单详情', '评价',
+        '收货', '支付', '购物车', '分钟', '公里'
+      ];
+
+      for (const line of lines) {
+        // Skip lines that are likely UI text
+        const isUI = skipPatterns.some(p => line.includes(p));
+        if (isUI) continue;
+        // Skip lines that are mostly numbers/symbols
+        const chineseChars = (line.match(/[\u4e00-\u9fff]/g) || []).length;
+        if (chineseChars >= 2) {
+          return line;
+        }
+      }
+      return '';
+    }
+
+    // Annotation toggle
+    $('#btn-annotate-toggle').addEventListener('click', () => {
+      const btn = $('#btn-annotate-toggle');
+      const isActive = btn.classList.toggle('active');
+      Annotator.setEnabled(isActive);
+      if (isActive) {
+        btn.textContent = '👁️ 退出标记';
+        $('#editor-toolbar').style.display = 'flex';
+      } else {
+        btn.textContent = '✏️ 标记图片';
+        $('#editor-toolbar').style.display = 'none';
+      }
+    });
+
+    // Reupload
+    $('#btn-reupload').addEventListener('click', () => {
+      currentImageData = null;
+      Annotator.setEnabled(false);
+      $('#btn-annotate-toggle').classList.remove('active');
+      $('#btn-annotate-toggle').textContent = '✏️ 标记图片';
+      $('#editor-toolbar').style.display = 'none';
+      $('#image-editor').classList.remove('active');
+      uploadArea.style.display = '';
+      imageInput.value = '';
+    });
 
     // Annotation toolbar
     $$('.tool-btn').forEach(btn => {

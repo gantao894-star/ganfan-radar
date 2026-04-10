@@ -1,5 +1,5 @@
 // 版本号 - 每次更新代码后改这个数字即可触发更新
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 const CACHE_NAME = `waimai-v${CACHE_VERSION}`;
 
 const ASSETS = [

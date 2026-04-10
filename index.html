@@ -209,7 +209,17 @@
       <div class="editor-canvas-wrapper">
         <canvas id="editor-canvas"></canvas>
       </div>
-      <div class="editor-toolbar">
+      <!-- OCR Status -->
+      <div id="ocr-status" class="ocr-status" style="display:none;">
+        <div class="ocr-spinner"></div>
+        <span id="ocr-text">正在识别文字...</span>
+      </div>
+      <!-- Annotation Toggle -->
+      <div class="editor-mode-bar">
+        <button id="btn-annotate-toggle" class="annotate-toggle-btn">✏️ 标记图片</button>
+        <button id="btn-reupload" class="reupload-btn">🔄 重新上传</button>
+      </div>
+      <div class="editor-toolbar" id="editor-toolbar" style="display:none;">
         <button class="tool-btn active" data-tool="pen" title="画笔">✏️</button>
         <button class="tool-btn" data-tool="circle" title="圆圈标记">⭕</button>
         <button class="tool-btn" data-tool="cross" title="打叉">❌</button>
@@ -304,6 +314,7 @@
 <!-- ==================== TOAST ==================== -->
 <div id="toast" class="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="app.js"></script>
 <script>
   // 注册 Service Worker
